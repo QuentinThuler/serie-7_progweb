@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poll application</title>
+    <link rel="icon" href="/src/assets/favicon.ico" sizes="any">
+    <link rel="stylesheet" href="/src/polls.css">
+    <script src="/src/main.js" type="module"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-content">
+        <div class="brand">
+          <img src="/src/assets/logo.png" alt="" width="40" height="40">
+          <h1>Poll application</h1>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <p id="message-error" class="message feedback-message" role="status" hidden>Something went wrong. Please try again later.</p>
+
+      <section id="view-polls" aria-labelledby="heading-polls">
+        <header class="section-heading">
+          <h2 id="heading-polls">Polls</h2>
+          <p>View the results and share your opinion.</p>
+        </header>
+        <div id="list-polls" class="poll-grid"></div>
+
+        <section class="panel create-panel" aria-labelledby="heading-create-poll">
+          <h2 id="heading-create-poll">Create a poll</h2>
+          <form id="form-create-poll">
+            <label for="input-question-poll">Your question</label>
+            <input id="input-question-poll" name="question" type="text" required>
+            <fieldset>
+              <legend>Options</legend>
+              <p class="field-help">Enter between 2 and 6 possible answers.</p>
+              <div class="creation-options">
+                <label>Option 1<input name="options" type="text" required></label>
+                <label>Option 2<input name="options" type="text" required></label>
+                <label>Option 3 (optional)<input name="options" type="text"></label>
+                <label>Option 4 (optional)<input name="options" type="text"></label>
+                <label>Option 5 (optional)<input name="options" type="text"></label>
+                <label>Option 6 (optional)<input name="options" type="text"></label>
+              </div>
+            </fieldset>
+            <label for="input-duration-poll">Duration in minutes</label>
+            <input id="input-duration-poll" name="durationMinutes" type="number" min="1" step="1" value="10" required>
+            <p class="field-help">The poll will open as soon as it is created.</p>
+            <button type="submit">Create poll</button>
+          </form>
+        </section>
+      </section>
+
+      <section id="view-details-poll" aria-label="Poll details" hidden>
+        <button id="button-back-polls" class="button-secondary back-button" type="button">← Back to polls</button>
+        <div id="container-details-poll"></div>
+      </section>
+    </main>
+
+    <!-- Poll cards are populated by utils/polls.js. -->
+    <template id="template-poll">
+      <article class="poll-card panel">
+        <span class="poll-status badge" data-status=""></span>
+        <h3 class="poll-question"></h3>
+        <p class="poll-meta">Ends: <time class="poll-ends-at"></time></p>
+        <button class="btn-details button-secondary" type="button">View poll</button>
+      </article>
+    </template>
+
+    <template id="template-details-poll">
+      <article class="poll-detail panel">
+        <header class="detail-heading">
+          <span class="poll-status badge" data-status=""></span>
+          <h2 class="poll-question"></h2>
+          <p class="poll-meta">Ends: <time class="poll-ends-at"></time></p>
+        </header>
+        <p class="poll-meta">Total: <span class="poll-total-votes"></span> votes</p>
+        <form id="form-vote">
+          <fieldset>
+            <legend>Options and results</legend>
+            <div class="poll-options"></div>
+          </fieldset>
+          <button type="submit">Vote</button>
+        </form>
+        <p class="poll-closed-message message" hidden>This poll has ended. Voting is closed.</p>
+        <p id="message-vote-success" class="message feedback-message" role="status" hidden>Thank you! Your vote has been recorded.</p>
+        <p id="message-vote-duplicate" class="message feedback-message" role="status" hidden>You have already voted in this poll.</p>
+      </article>
+    </template>
+
+    <template id="template-option-poll">
+      <label class="poll-option">
+        <input type="radio" name="optionId" required>
+        <span class="option-label"></span>
+        <span class="result-count"><span class="option-votes"></span> votes</span>
+      </label>
+    </template>
+
+    <div id="loader-fetch" class="fetch-loader" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Loading…</span>
+    </div>
+    <footer class="site-footer">Media Engineering · HEIG-VD</footer>
+  </body>
+</html>
