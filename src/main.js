@@ -7,9 +7,15 @@ import {
   on,
   delegateOn,
 } from "./utils/dom.js";
-import { loadJson } from "./utils/fetch.js";
-import { showMessage } from "./utils/messages.js";
-import { renderPoll, renderPolls, updatePoll } from "./utils/polls.js";
+import { loadJson, postJson } from "./utils/fetch.js";
+import { showMessage, hideMessages } from "./utils/messages.js";
+import { uuid } from "./utils/uuid.js";
+import {
+  disableVote,
+  renderPoll,
+  renderPolls,
+  updatePoll,
+} from "./utils/polls.js";
 
 function hideLoader() {
   getNode("#loader-fetch").setAttribute("hidden", "");
@@ -43,10 +49,18 @@ async function loadPoll(id) {
   }
 }
 
+let clientId = localStorage.getItem("pollsClientId");
+
+if (!clientId) {
+  clientId = uuid();
+  localStorage.setItem("pollsClientId", clientId);
+}
+
 const polls = await loadPolls();
 renderPolls(polls);
 
 let pollTimer = null;
+let currentPollId = null;
 
 delegateOn("#list-polls", ".btn-details", "click", async (btnDetails) => {
   const card = btnDetails.closest(".poll-card");
@@ -55,6 +69,9 @@ delegateOn("#list-polls", ".btn-details", "click", async (btnDetails) => {
 
   const poll = await loadPoll(id);
   if (!poll) return;
+
+  currentPollId = id;
+  hideMessages();
 
   renderPoll(poll);
   getNode("#view-polls").setAttribute("hidden", "");
@@ -73,6 +90,8 @@ delegateOn("#list-polls", ".btn-details", "click", async (btnDetails) => {
 delegateOn("#view-details-poll", ".back-button", "click", async (btnBack) => {
   clearInterval(pollTimer);
   pollTimer = null;
+  currentPollId = null;
+  hideMessages();
 
   getNode("#view-details-poll").setAttribute("hidden", "");
   getNode("#view-polls").removeAttribute("hidden");
@@ -80,3 +99,86 @@ delegateOn("#view-details-poll", ".back-button", "click", async (btnBack) => {
   const updatedPolls = await loadPolls();
   renderPolls(updatedPolls);
 });
+
+delegateOn(
+  "#container-details-poll",
+  "#form-vote",
+  "submit",
+  async (form, _container, event) => {
+    event.preventDefault();
+
+    const data = new FormData(form);
+    const optionId = Number(data.get("optionId"));
+
+    const submitBtn = getNode('button[type="submit"]', form);
+    submitBtn.disabled = true;
+    showLoader();
+
+    try {
+      const updatedPoll = await postJson(
+        `${API_URL}/api/polls/${currentPollId}/vote`,
+        {
+          clientId,
+          optionId,
+        },
+      );
+
+      showMessage("#message-vote-success");
+      disableVote();
+      updatePoll(updatedPoll);
+    } catch (error) {
+      if (error.code === "ALREADY_VOTED") {
+        showMessage("#message-vote-duplicate");
+        disableVote();
+      } else {
+        showMessage("#message-error");
+      }
+    } finally {
+      submitBtn.disabled = false;
+      hideLoader();
+    }
+  },
+);
+
+delegateOn(
+  ".create-panel",
+  "#form-create-poll",
+  "submit",
+  async (form, _container, event) => {
+    event.preventDefault;
+
+    const data = new FormData(form);
+    const question = data.get("question").trim();
+    const durationMinutes = Number(data.get("durationMinutes"));
+    const options = data
+      .getAll("options")
+      .map((label) => label.trim())
+      .filter((label) => label !== "");
+
+    const submitBtn = getNode('button[type="submit"]', form);
+    submitBtn.disabled = true;
+    showLoader();
+
+    try {
+      const updatedPoll = await postJson(`${API_URL}/api/polls`, {
+        question,
+        durationMinutes,
+        options,
+      });
+
+      showMessage("#message-vote-success");
+      disableVote();
+      updatePoll(updatedPoll);
+    } catch (error) {
+      if (error.code === "ALREADY_VOTED") {
+        showMessage("#message-vote-duplicate");
+        disableVote();
+      } else {
+        showMessage("#message-error");
+      }
+    } finally {
+      submitBtn.disabled = false;
+      hideLoader();
+    }
+  },
+);
